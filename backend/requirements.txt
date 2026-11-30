@@ -1,24 +1,26 @@
-fastapi
-uvicorn[standard]
-sqlalchemy
-psycopg2-binary
-pydantic[email]
-pydantic-settings
-alembic
-python-jose[cryptography]
-passlib
+# Pinned to the versions that are known to work together.
+# The recommender targets TensorFlow/Keras 2.15, so numpy must stay < 2.
+fastapi==0.115.13
+uvicorn[standard]==0.34.3
+sqlalchemy==2.0.41
+psycopg2-binary==2.9.10
+pydantic==2.11.7
+pydantic-settings==2.10.0
+python-jose[cryptography]==3.5.0
+passlib==1.7.4
 bcrypt==3.2.0
-python-dotenv
-fastapi-cors
-python-multipart
-pandas
-torch>=1.9.0
-transformers>=4.11.0
-sentence-transformers>=2.0.0
-numpy>=1.19.5
-scikit-learn>=0.24.2
-tensorflow
-nltk
-google-generativeai
-Jinja2
-tenacity 
+python-dotenv==1.1.0
+python-multipart==0.0.20
+
+# Recommender stack
+# On Linux/Docker install torch from the CPU-only index to avoid pulling CUDA:
+#   pip install torch==2.7.0 --index-url https://download.pytorch.org/whl/cpu
+pandas==2.2.3
+numpy==1.26.4
+scikit-learn==1.6.1
+tensorflow==2.15.0
+torch==2.7.0
+transformers==4.52.4
+sentence-transformers==4.1.0
+nltk==3.9.1
+google-generativeai==0.8.5

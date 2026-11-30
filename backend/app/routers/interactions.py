@@ -20,30 +20,23 @@ def log_course_interaction(
     """
     Log a student's interaction with a course.
 
-    This endpoint automatically determines the course type (internal/external)
-    based on the `course_id`'s data type, validates that the course exists,
-    extracts topics from the course, and assigns appropriate values for personalization.
+    The course type (internal/external) is resolved by looking the id up in
+    both course tables instead of guessing it from the JSON type: the frontend
+    serializes every id as a string, so a type check would treat internal
+    course and playlist ids as external and return 404.
     """
     course_id = interaction_data.course_id
-    
-    # Determine course type and validate existence
-    if isinstance(course_id, str):
-        course_type = "external"
-        course = crud.get_external_course_by_id(db, course_id=course_id)
-    elif isinstance(course_id, int):
-        course_type = "internal"
-        course = crud.get_internal_course_by_id(db, course_id=course_id)
-    else:
-        # This case should ideally not be hit due to Pydantic's type validation
+    if course_id is None or course_id == "":
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Invalid course_id type."
+            detail="course_id is required.",
         )
 
+    course, course_type = crud.get_course_by_id(db, course_id=str(course_id))
     if not course:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"{course_type.capitalize()} course with ID {course_id} not found."
+            detail=f"Course with ID {course_id} not found.",
         )
 
     # Assign a default value if none provided, based on interaction type
@@ -53,12 +46,11 @@ def log_course_interaction(
 
     # Construct the full interaction object for the database
     full_interaction = schemas.StudentCourseInteractionCreate(
-        course_type=course_type,
-        course_id=str(course_id), # Ensure course_id is a string for the DB
+        course_id=str(course_id),  # Ensure course_id is a string for the DB
         interaction_type=interaction_data.interaction_type,
-        value=interaction_value  # Now always has a meaningful value
+        value=interaction_value,  # Now always has a meaningful value
     )
-    
+
     return crud.create_student_course_interaction(
         db=db, student_id=current_student.id, interaction=full_interaction
-    ) 
+    )

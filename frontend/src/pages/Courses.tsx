@@ -26,6 +26,10 @@ interface Course {
   num_reviews?: number;
   playlist_title?: string;
   video_count?: number;
+  // Real course/video id used for API calls. For internal playlists `id` is the
+  // URL-encoded playlist title (used for navigation), so interactions must use
+  // this id instead.
+  interaction_id?: string;
 }
 
 const Courses = () => {
@@ -172,6 +176,7 @@ const Courses = () => {
             playlist_title: playlistTitle,
             category: 'University',
             video_count: videos.length,
+            interaction_id: String(firstVideo.id),
           };
         });
 
@@ -250,7 +255,7 @@ const Courses = () => {
   // Transform Course to SharedCourse for the CourseCard component
   const transformToSharedCourse = (course: Course): SharedCourse => ({
     id: course.id,
-    item_id: course.id,
+    item_id: course.interaction_id || course.id,
     title: course.title,
     description: course.description,
     provider: course.provider,
@@ -503,8 +508,8 @@ const CourseGrid = ({
         <CourseCard 
           key={course.id} 
           course={transformToSharedCourse(course)} 
-          onLike={() => handleLike(course.id)}
-          onDislike={() => handleDislike(course.id)}
+          onLike={() => handleLike(course.interaction_id || course.id)}
+          onDislike={() => handleDislike(course.interaction_id || course.id)}
         />
       ))}
     </div>

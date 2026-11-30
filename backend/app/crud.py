@@ -2,51 +2,84 @@ from sqlalchemy.orm import Session
 from . import models, schemas
 from passlib.context import CryptContext
 from fastapi import HTTPException, status
-from typing import List
+from typing import Any, List
 import ast
 import json
 from sqlalchemy import or_
-from sqlalchemy.types import Text
 
-def _parse_skills(skills_str: str) -> List[str]:
-    """Safely parses a string representation of a list into a list of strings."""
-    if not skills_str or not isinstance(skills_str, str):
+def _clean_skill(value: Any) -> str:
+    """Normalizes a single skill token (strips spaces, quotes and brackets)."""
+    if value is None:
+        return ""
+    text = str(value).strip().strip("[]")
+    return text.strip().strip("'\"").strip()
+
+
+def _parse_skills(skills_value) -> List[str]:
+    """
+    Normalizes the many shapes `skills` takes in this project.
+
+    The CSV stores it as a loose string that is missing the opening bracket
+    (e.g. "nlp', 'professionals'"), the JSON column hands it back as a plain
+    string, and other callers may pass a real list or dict. Everything is
+    normalized to a clean, de-duplicated list of strings.
+    """
+    if not skills_value:
         return []
-    try:
-        # ast.literal_eval is a safe way to evaluate a string containing a Python literal
-        skills_list = ast.literal_eval(skills_str)
-        if isinstance(skills_list, list):
-            return [str(item) for item in skills_list]
+
+    parsed = None
+    if isinstance(skills_value, (list, tuple, set)):
+        parsed = list(skills_value)
+    elif isinstance(skills_value, dict):
+        collected = []
+        for value in skills_value.values():
+            if isinstance(value, (list, tuple, set)):
+                collected.extend(value)
+            elif value:
+                collected.append(value)
+        parsed = collected
+    elif isinstance(skills_value, str):
+        raw = skills_value.strip()
+        for loader in (json.loads, ast.literal_eval):
+            try:
+                candidate = loader(raw)
+            except (ValueError, SyntaxError, TypeError):
+                continue
+            if isinstance(candidate, (list, tuple, set)):
+                parsed = list(candidate)
+                break
+        if parsed is None:
+            # The dataset is missing the leading "[" (e.g. "nlp', 'data'").
+            try:
+                candidate = ast.literal_eval("[" + raw + "]")
+                if isinstance(candidate, (list, tuple)):
+                    parsed = list(candidate)
+            except (ValueError, SyntaxError):
+                pass
+        if parsed is None:
+            parsed = raw.split(",")
+
+    if not parsed:
         return []
-    except (ValueError, SyntaxError):
-        # Handle cases where the string is not a valid literal (e.g., "skill1, skill2")
-        return [s.strip() for s in skills_str.split(',') if s.strip()]
+
+    skills: List[str] = []
+    seen = set()
+    for item in parsed:
+        skill = _clean_skill(item)
+        if not skill:
+            continue
+        key = skill.lower()
+        if key in seen:
+            continue
+        seen.add(key)
+        skills.append(skill)
+    return skills
 
 def extract_topic_from_course(course, course_type: str) -> str:
     """Extract topic/skills from a course to populate the topic field in interactions."""
     if course_type == "external" and course:
         # For external courses, try to extract from skills first, then title
-        topics = []
-        if hasattr(course, 'skills') and course.skills:
-            try:
-                # Handle both string and JSON formats
-                if isinstance(course.skills, str):
-                    skills_data = json.loads(course.skills)
-                else:
-                    skills_data = course.skills
-                
-                if isinstance(skills_data, list):
-                    topics.extend([str(skill).strip() for skill in skills_data if skill])
-                elif isinstance(skills_data, dict):
-                    # If skills is a dict, try to get values
-                    for value in skills_data.values():
-                        if isinstance(value, list):
-                            topics.extend([str(skill).strip() for skill in value if skill])
-                        elif value:
-                            topics.append(str(value).strip())
-            except (json.JSONDecodeError, TypeError):
-                pass
-        
+        topics = _parse_skills(getattr(course, "skills", None))
         # If no skills found, extract from title
         if not topics and hasattr(course, 'title') and course.title:
             # Extract key terms from title (basic approach)
@@ -128,6 +161,12 @@ def create_student(db: Session, student: schemas.StudentCreate):
 
 def update_student(db: Session, student: models.Student, student_update: schemas.StudentUpdate):
     """Updates a student's information."""
+    existing = get_student_by_email(db, email=student_update.email)
+    if existing and existing.id != student.id:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Email already registered",
+        )
     student.full_name = student_update.full_name
     student.email = student_update.email
     db.commit()

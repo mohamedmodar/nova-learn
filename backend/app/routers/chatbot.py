@@ -17,13 +17,18 @@ router = APIRouter(
     tags=["chatbot"],
 )
 
-# Configure the Gemini API client
+# Configure the Gemini API client.
+# A missing key (or an unusable model name) must not stop the API from
+# importing: the chatbot endpoints answer 503 while everything else works.
+model = None
 try:
-    if not settings.GEMINI_API_KEY:
-        raise ValueError("GEMINI_API_KEY is not set in the environment variables.")
-    genai.configure(api_key=settings.GEMINI_API_KEY)
-    model = genai.GenerativeModel('gemini-2.0-flash-exp')  # Updated to latest model
-except (ValueError, AttributeError) as e:
+    if settings.GEMINI_API_KEY:
+        genai.configure(api_key=settings.GEMINI_API_KEY)
+        model = genai.GenerativeModel(settings.GEMINI_MODEL)
+        logging.info("Gemini client configured with model '%s'.", settings.GEMINI_MODEL)
+    else:
+        logging.warning("GEMINI_API_KEY is not set: chatbot endpoints will return 503.")
+except Exception as e:
     logging.error(f"Gemini API configuration failed: {e}")
     model = None
 

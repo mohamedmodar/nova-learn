@@ -130,8 +130,10 @@ class CourseRecommender:
     provides methods to get embeddings. The recommendation logic itself
     has been moved to the main recommender interface for better cohesion.
     """
-    def __init__(self, courses_df, course_sbert_embeddings, model_path=None):
-        self.sbert_model = SentenceTransformer('all-MiniLM-L6-v2')
+    def __init__(self, courses_df, course_sbert_embeddings, model_path=None, sbert_model=None):
+        # Reuse an already loaded encoder when the caller has one: instantiating
+        # a second SentenceTransformer costs ~3s of startup time and ~90 MB RAM.
+        self.sbert_model = sbert_model or SentenceTransformer('all-MiniLM-L6-v2')
         self.courses_df = courses_df
         self.course_embeddings = course_sbert_embeddings
         

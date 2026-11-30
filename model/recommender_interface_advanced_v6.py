@@ -98,7 +98,8 @@ try:
     two_tower_recommender = CourseRecommender(
         courses_df=df_all_courses,
         course_sbert_embeddings=all_item_sbert_embeddings_tensor_for_tt,
-        model_path=TWO_TOWER_MODEL_PATH
+        model_path=TWO_TOWER_MODEL_PATH,
+        sbert_model=sbert_model,
     )
     if two_tower_recommender.item_embeddings_norm is None:
         print("WARNING: Two-Tower model weights could not be loaded. Two-Tower and Hybrid models will not work.")
@@ -303,7 +304,11 @@ def get_recommendations(
             personalized_keyword_query = f"{personalized_keyword_query} {' '.join(liked_titles)}"
 
     intent_vector = None
-    if final_query_text or user_history:
+    # Guard the personalisation step: when SBERT failed to load (missing
+    # embeddings, no model download, offline machine) we fall back to the
+    # top-rated candidates below instead of raising AttributeError/TypeError.
+    sbert_ready = sbert_model is not None and sbert_course_embeddings is not None
+    if sbert_ready and (final_query_text or user_history):
         # This logic for creating the intent_vector remains the same
         positive_embeddings_list = []
         if user_history:
@@ -324,6 +329,9 @@ def get_recommendations(
                     disliked_embeddings = torch.index_select(sbert_course_embeddings, 0, torch.tensor(disliked_indices, dtype=torch.long))
                     negative_vector = torch.mean(disliked_embeddings, dim=0)
                     intent_vector = intent_vector - negative_vector
+
+    if not sbert_ready:
+        print("--- SBERT components are unavailable: skipping semantic re-ranking. ---")
 
     # If no intent could be formed, fallback to top-rated among candidates
     if intent_vector is None:

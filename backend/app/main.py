@@ -1,81 +1,140 @@
-import sys
+import logging
 import os
+import sys
+import time
 import traceback
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from sqlalchemy import text
+
+from .config import settings
 from .database import engine
 from . import models
 from .routers import (
-    auth, 
-    students, 
-    courses, 
-    recommendations, 
+    auth,
+    students,
+    courses,
+    recommendations,
     interactions,
     enrollments,
     search,
     chatbot,
-    progress
+    progress,
 )
+
+logger = logging.getLogger("novalearn")
 
 # Add the model directory to the Python path
 # This is a simple way to make the model code importable
 # A more robust solution might involve packaging the model as a library
-sys.path.append(os.path.join(os.path.dirname(__file__), '..', '..', 'model'))
-
-# This creates the tables in the database.
-# For production, you would use a migration tool like Alembic.
-models.Base.metadata.create_all(bind=engine)
+MODEL_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "model"))
+if MODEL_DIR not in sys.path:
+    sys.path.append(MODEL_DIR)
 
 app = FastAPI(
     title="NovaLearn API",
     description="API for the NovaLearn platform",
-    version="0.1.0"
+    version="0.1.0",
 )
 
 # We will store the recommendation function in the app's state
 app.state.get_recommendations = None
 
-@app.on_event("startup")
-def load_model():
+
+def init_db(max_attempts: int = 15, delay_seconds: float = 2.0) -> bool:
     """
-    This function will now attempt to load the model.
-    If it fails, it will print a detailed traceback to the console.
+    Create the missing tables, retrying while the database is still starting.
+
+    In Docker the API usually starts before PostgreSQL accepts connections;
+    without a retry the process would exit and the container would restart
+    forever.
     """
-    print("Attempting to load recommendation model...")
+    for attempt in range(1, max_attempts + 1):
+        try:
+            models.Base.metadata.create_all(bind=engine)
+            if attempt > 1:
+                logger.info("Database became available on attempt %d/%d.", attempt, max_attempts)
+            return True
+        except Exception as exc:  # noqa: BLE001 - any driver error means "not ready yet"
+            logger.warning(
+                "Database not ready (attempt %d/%d): %s", attempt, max_attempts, exc
+            )
+            if attempt < max_attempts:
+                time.sleep(delay_seconds)
+    logger.error(
+        "Could not initialize the database after %d attempts. "
+        "Check DATABASE_URL and that PostgreSQL is running.",
+        max_attempts,
+    )
+    return False
+
+
+def load_model() -> None:
+    """
+    Attempt to load the recommendation model.
+
+    A failure here is not fatal: the rest of the API (auth, courses, search,
+    progress) keeps working and /recommendations returns 503.
+    """
+    logger.info("Attempting to load recommendation model...")
     try:
         from recommender_interface_advanced_v6 import get_recommendations
+
         app.state.get_recommendations = get_recommendations
-        print(">>> Recommendation model loaded successfully. <<<")
-    except Exception as e:
-        print("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!")
-        print("!!!   FATAL: FAILED TO LOAD RECOMMENDATION MODEL     !!!")
-        print("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!")
-        print(f"--> Exception Type: {type(e).__name__}")
-        print(f"--> Exception Details: {e}")
-        print("--- Full Traceback ---")
-        traceback.print_exc()
-        print("----------------------")
+        logger.info("Recommendation model loaded successfully.")
+    except Exception as exc:  # noqa: BLE001
+        logger.error("FATAL: failed to load the recommendation model: %s", exc)
+        logger.error("Full traceback:\n%s", traceback.format_exc())
+
+
+@app.on_event("startup")
+def startup_event() -> None:
+    init_db()
+    load_model()
+
 
 # Set up CORS
-origins = [
-    "*", # Allow all origins for local development - NOT FOR PRODUCTION
-    "http://localhost:5173",  # Default Vite dev server port
-    "http://localhost:5174",  # Another common Vite port
-    "http://localhost:3000",  # Common React dev server port
-    "http://127.0.0.1:5173",
-]
-
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=origins,
+    allow_origins=settings.allowed_origins_list,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
+
 @app.get("/")
 def read_root():
     return {"message": "Welcome to the NovaLearn API"}
+
+
+@app.get("/health")
+def health():
+    """
+    Operational health probe.
+
+    200 with {"status": "ok"} while the database answers; 503 otherwise.
+    "model_loaded" tells whether recommendations are available yet.
+    """
+    database_ok = True
+    try:
+        with engine.connect() as connection:
+            connection.execute(text("SELECT 1"))
+    except Exception as exc:  # noqa: BLE001
+        database_ok = False
+        logger.warning("Health check: database unreachable: %s", exc)
+
+    payload = {
+        "status": "ok" if database_ok else "degraded",
+        "database": database_ok,
+        "model_loaded": app.state.get_recommendations is not None,
+    }
+    if not database_ok:
+        return JSONResponse(status_code=503, content=payload)
+    return payload
+
 
 # Include routers
 app.include_router(auth.router)
@@ -87,5 +146,3 @@ app.include_router(enrollments.router)
 app.include_router(search.router)
 app.include_router(chatbot.router)
 app.include_router(progress.router)
-
-# Here we will later include the routers for auth, users, courses etc. 

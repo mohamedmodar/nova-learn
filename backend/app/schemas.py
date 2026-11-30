@@ -42,6 +42,12 @@ class Course(BaseModel):
     url: Optional[str] = None
     provider: Optional[str] = None
     course_type: Optional[str] = None # 'internal' or 'external'
+    # These were previously dropped silently by the response model, which made
+    # the search results unusable for level/rating filters on the frontend.
+    level: Optional[str] = None
+    duration: Optional[int] = None
+    rating: Optional[float] = None
+    num_reviews: Optional[int] = None
     skills: Optional[List[str]] = []
 
     class Config:
@@ -140,6 +146,13 @@ class StudentBase(BaseModel):
 
 class StudentCreate(StudentBase):
     password: str
+
+    @field_validator("password")
+    @classmethod
+    def password_min_length(cls, value: str) -> str:
+        if len(value) < 8:
+            raise ValueError("Password must be at least 8 characters long")
+        return value
 
 class StudentUpdate(StudentBase):
     pass
