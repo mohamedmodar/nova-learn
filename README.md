@@ -121,6 +121,8 @@ nova-learn/
 │   │   ├── schemas.py
 │   │   └── security.py
 │   ├── requirements.txt
+│   ├── tests/
+│   │   └── test_smoke.py
 │   └── ENVIRONMENT.md
 │
 ├── frontend/
@@ -294,6 +296,30 @@ The backend exposes RESTful endpoints organized into several routers:
 | `/chatbot` | AI-powered learning assistant |
 
 For detailed request and response schemas, run the backend and visit `/docs`.
+
+## Tests
+
+The repository includes a smoke test suite (`backend/tests/test_smoke.py`) that verifies the main API paths against a real running instance: authentication, student profile and onboarding, course listing and details, search, course interactions, enrollments, progress, authorization guards, and the behaviour of `/recommendations` when the recommendation model is not loaded.
+
+Run it from the `backend/` directory:
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+The default run skips the recommender startup and finishes in a few seconds. To also load the model and exercise `/recommendations` end to end (about a minute on the first run), set `SMOKE_WITH_MODEL=1`:
+
+```bash
+SMOKE_WITH_MODEL=1 python -m unittest discover -s tests -v
+```
+
+On Windows PowerShell:
+
+```powershell
+$env:SMOKE_WITH_MODEL=1; python -m unittest discover -s tests -v
+```
+
+The tests require the backend dependencies plus `requests`, and each run creates and deletes its own temporary SQLite database — no PostgreSQL server is needed.
 
 ## Current Development Status
 
