@@ -1,0 +1,44 @@
+# --- Version Control & IDE ---
+.git
+.gitignore
+.vscode
+.idea
+*.code-workspace
+
+# --- Python Environments & Caches ---
+.venv
+**/.venv
+venv
+**/venv
+__pycache__
+**/__pycache__
+*.py[cod]
+.pytest_cache
+
+# --- Node Dependencies & Build Artifacts ---
+node_modules
+**/node_modules
+dist
+**/dist
+build
+**/build
+
+# --- Environment Secrets (NEVER bake .env into a Docker image) ---
+.env
+**/.env
+.env.*
+**/.env.*
+
+# --- Local Databases, Logs & OS Files ---
+*.db
+*.sqlite
+*.sqlite3
+*.log
+.DS_Store
+Thumbs.db
+
+# --- Docker Files ---
+.dockerignore
+Dockerfile
+**/Dockerfile
+docker-compose*.yml
