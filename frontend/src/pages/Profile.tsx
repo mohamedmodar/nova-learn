@@ -18,6 +18,7 @@ import {
   Heart,
   BookOpen 
 } from 'lucide-react';
+import { API_BASE_URL } from '@/lib/api';
 
 const Profile = () => {
   const { user, updateUser, fetchAndSetUser } = useAuth();
@@ -79,7 +80,7 @@ const Profile = () => {
     }
 
     try {
-      const response = await fetch('http://localhost:8000/students/me', {
+      const response = await fetch(`${API_BASE_URL}/students/me`, {
           method: 'PUT',
           headers: {
               'Content-Type': 'application/json',

@@ -5,6 +5,7 @@ import { Progress } from '@/components/ui/progress';
 import { BookOpen, Award } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
+import { API_BASE_URL } from '@/lib/api';
 
 interface PlaylistProgress {
   playlist_title: string;
@@ -27,7 +28,7 @@ const ProgressPage = () => {
     const fetchProgress = async () => {
       setLoading(true);
       try {
-        const response = await fetch('http://localhost:8000/progress/playlists', {
+        const response = await fetch(`${API_BASE_URL}/progress/playlists`, {
           headers: {
             'Authorization': `Bearer ${token}`,
           },

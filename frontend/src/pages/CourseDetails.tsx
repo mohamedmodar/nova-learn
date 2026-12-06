@@ -19,6 +19,7 @@ import {
   ThumbsDown
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { API_BASE_URL } from '@/lib/api';
 
 interface CourseDetail {
   id: string;
@@ -53,7 +54,7 @@ const CourseDetails = () => {
       const token = localStorage.getItem('novalearn_token');
       if (!token) return; // Don't log if user is not authenticated
 
-      await fetch('http://localhost:8000/interactions', {
+      await fetch(`${API_BASE_URL}/interactions`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -78,7 +79,7 @@ const CourseDetails = () => {
         toast.error("You must be logged in to like a course.");
         return;
       }
-      const response = await fetch('http://localhost:8000/interactions', {
+      const response = await fetch(`${API_BASE_URL}/interactions`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -103,7 +104,7 @@ const CourseDetails = () => {
         toast.error("You must be logged in to dislike a course.");
         return;
       }
-      const response = await fetch('http://localhost:8000/interactions', {
+      const response = await fetch(`${API_BASE_URL}/interactions`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

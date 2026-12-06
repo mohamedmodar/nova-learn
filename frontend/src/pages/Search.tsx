@@ -18,6 +18,7 @@ import {
 import { useNavigate } from 'react-router-dom';
 import CourseCard, { Course } from '../components/shared/CourseCard';
 import { toast } from 'sonner';
+import { API_BASE_URL } from '@/lib/api';
 
 const SearchPage = () => {
   const navigate = useNavigate();
@@ -53,7 +54,7 @@ const SearchPage = () => {
       const token = localStorage.getItem('novalearn_token');
       
       // Search all courses
-      const response = await fetch(`http://localhost:8000/search/all?query=${encodeURIComponent(query)}`, {
+      const response = await fetch(`${API_BASE_URL}/search/all?query=${encodeURIComponent(query)}`, {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
@@ -153,7 +154,7 @@ const SearchPage = () => {
       return;
     }
     try {
-      const response = await fetch('http://localhost:8000/interactions', {
+      const response = await fetch(`${API_BASE_URL}/interactions`, {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
@@ -177,7 +178,7 @@ const SearchPage = () => {
       return;
     }
     try {
-      const response = await fetch('http://localhost:8000/interactions', {
+      const response = await fetch(`${API_BASE_URL}/interactions`, {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',

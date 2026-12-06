@@ -10,6 +10,7 @@ import { Progress } from '@/components/ui/progress';
 import { Heart, BookOpen, Clock, Star, ExternalLink } from 'lucide-react';
 import CourseCard, { Course } from '../components/shared/CourseCard';
 import { toast } from 'sonner';
+import { API_BASE_URL } from '@/lib/api';
 
 const Home = () => {
   const { user } = useAuth();
@@ -22,7 +23,7 @@ const Home = () => {
     setLoading(true);
     try {
       const token = localStorage.getItem('novalearn_token');
-      const response = await fetch('http://localhost:8000/recommendations/', {
+      const response = await fetch(`${API_BASE_URL}/recommendations/`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -76,7 +77,7 @@ const Home = () => {
       return;
     }
     try {
-      const response = await fetch('http://localhost:8000/interactions', {
+      const response = await fetch(`${API_BASE_URL}/interactions`, {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
@@ -103,7 +104,7 @@ const Home = () => {
       return;
     }
     try {
-      const response = await fetch('http://localhost:8000/interactions', {
+      const response = await fetch(`${API_BASE_URL}/interactions`, {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',

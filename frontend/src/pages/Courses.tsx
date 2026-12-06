@@ -10,6 +10,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { BookOpen, Clock, Star, ExternalLink, Search, Users, GraduationCap, ChevronLeft, ChevronRight, ThumbsUp, ThumbsDown, ListVideo, PlayCircle } from 'lucide-react';
 import CourseCard, { Course as SharedCourse } from '../components/shared/CourseCard';
 import { toast } from 'sonner';
+import { API_BASE_URL } from '@/lib/api';
 
 interface Course {
   id: string;
@@ -77,7 +78,7 @@ const Courses = () => {
         headers['Authorization'] = `Bearer ${token}`;
       }
 
-      const response = await fetch(`http://localhost:8000/search/all?query=${encodeURIComponent(query)}`, {
+      const response = await fetch(`${API_BASE_URL}/search/all?query=${encodeURIComponent(query)}`, {
         method: 'GET',
         headers,
       });
@@ -140,8 +141,8 @@ const Courses = () => {
       setError(null);
       try {
         const [internalRes, externalRes] = await Promise.all([
-          fetch('http://localhost:8000/courses/internal?limit=20000'),
-          fetch('http://localhost:8000/courses/external?limit=20000')
+          fetch(`${API_BASE_URL}/courses/internal?limit=20000`),
+          fetch(`${API_BASE_URL}/courses/external?limit=20000`)
         ]);
 
         if (!internalRes.ok || !externalRes.ok) {
@@ -275,7 +276,7 @@ const Courses = () => {
       return;
     }
     try {
-      const response = await fetch('http://localhost:8000/interactions', {
+      const response = await fetch(`${API_BASE_URL}/interactions`, {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
@@ -299,7 +300,7 @@ const Courses = () => {
       return;
     }
     try {
-      const response = await fetch('http://localhost:8000/interactions', {
+      const response = await fetch(`${API_BASE_URL}/interactions`, {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',

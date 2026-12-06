@@ -6,6 +6,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Badge } from '@/components/ui/badge';
 import { MessageSquare, Send, X, Bot, ExternalLink, ArrowRight, HelpCircle } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
+import { API_BASE_URL } from '@/lib/api';
 
 // --- Enhanced Type Definitions ---
 interface Course {
@@ -35,7 +36,7 @@ export const Chatbot = () => {
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
-  const API_URL = 'http://localhost:8000';
+  const API_URL = API_BASE_URL;
 
   const handleToggle = () => {
     setIsOpen(!isOpen);

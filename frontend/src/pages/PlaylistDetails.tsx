@@ -12,6 +12,7 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import { toast } from 'sonner';
+import { API_BASE_URL } from '@/lib/api';
 
 interface Video {
   id: number;
@@ -59,7 +60,7 @@ const PlaylistDetails = () => {
       setError(null);
       try {
         // Fetch videos in the playlist
-        const videosResponse = await fetch(`http://localhost:8000/courses/internal/playlist/${playlistTitle}`);
+        const videosResponse = await fetch(`${API_BASE_URL}/courses/internal/playlist/${playlistTitle}`);
         if (!videosResponse.ok) {
           throw new Error(`Failed to fetch playlist. Status: ${videosResponse.status}`);
         }
@@ -72,7 +73,7 @@ const PlaylistDetails = () => {
         }
 
         // Fetch user's progress
-        const progressResponse = await fetch(`http://localhost:8000/progress/videos`, {
+        const progressResponse = await fetch(`${API_BASE_URL}/progress/videos`, {
           headers: {
             'Authorization': `Bearer ${token}`
           }
@@ -111,7 +112,7 @@ const PlaylistDetails = () => {
     setCompletedVideos(newCompletedVideos);
 
     try {
-        const response = await fetch('http://localhost:8000/progress/videos', {
+        const response = await fetch(`${API_BASE_URL}/progress/videos`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',

@@ -10,6 +10,7 @@ import OnboardingStep1 from '../components/onboarding/OnboardingStep1';
 import OnboardingStep2 from '../components/onboarding/OnboardingStep2';
 import OnboardingStep3 from '../components/onboarding/OnboardingStep3';
 import OnboardingStep4 from '../components/onboarding/OnboardingStep4';
+import { API_BASE_URL } from '@/lib/api';
 
 export interface OnboardingData {
   learningConfidence: number;
@@ -82,7 +83,7 @@ const Onboarding = () => {
         throw new Error("No authentication token found.");
       }
 
-      const response = await fetch('http://localhost:8000/students/me/profile', {
+      const response = await fetch(`${API_BASE_URL}/students/me/profile`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
