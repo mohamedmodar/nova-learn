@@ -33,6 +33,15 @@ const Register = () => {
       return;
     }
 
+    if (formData.password.length < 8) {
+      toast({
+        title: "Password too short",
+        description: "Use at least 8 characters.",
+        variant: "destructive",
+      });
+      return;
+    }
+
     setLoading(true);
 
     try {
@@ -111,6 +120,7 @@ const Register = () => {
                   onChange={(e) => setFormData({ ...formData, password: e.target.value })}
                   required
                 />
+                <p className="text-xs text-gray-500">At least 8 characters.</p>
               </div>
               
               <div className="space-y-2">
