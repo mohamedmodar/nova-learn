@@ -20,7 +20,7 @@ started from any working directory (previously it only worked when `cd backend`)
 |---|---|---|
 | `GEMINI_API_KEY` | empty | Leave empty to disable the chatbot: `/chatbot/chat` answers `503` and the rest of the API keeps working. |
 | `GEMINI_MODEL` | `gemini-2.0-flash` | Must be a model id your API key can access. |
-| `ALLOWED_ORIGINS` | localhost:8080/5173/4173/3000 | Comma separated, **no wildcard** (credentials are enabled). |
+| `ALLOWED_ORIGINS` | localhost:8080/5173/4173/3000 + `https://mohamedmodar.github.io` | Comma separated, **no wildcard** (credentials are enabled). |
 | `AUTH_RATE_LIMIT_MAX_ATTEMPTS` | `10` | Failed auth attempts allowed per client within the window. |
 | `AUTH_RATE_LIMIT_WINDOW_SECONDS` | `300` | Sliding window for the limit above. |
 

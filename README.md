@@ -36,6 +36,7 @@ The platform also provides course discovery, enrollment tracking, learning progr
 - JWT-based authentication.
 - Password hashing.
 - Protected API endpoints.
+- Rate limiting on the authentication endpoints.
 
 ## Tech Stack
 
@@ -50,6 +51,7 @@ The platform also provides course discovery, enrollment tracking, learning progr
 | Deep Learning | PyTorch, TensorFlow |
 | Authentication | JWT, Passlib, bcrypt |
 | AI Assistant | Google Gemini API |
+| Packaging | Docker, Docker Compose, Nginx |
 
 ## System Architecture
 
@@ -102,46 +104,48 @@ nova-learn/
 │
 ├── backend/
 │   ├── app/
-│   │   ├── routers/
-│   │   │   ├── auth.py
-│   │   │   ├── chatbot.py
-│   │   │   ├── courses.py
-│   │   │   ├── enrollments.py
-│   │   │   ├── interactions.py
-│   │   │   ├── progress.py
-│   │   │   ├── recommendations.py
-│   │   │   ├── search.py
-│   │   │   └── students.py
-│   │   ├── config.py
+│   │   ├── routers/          # auth, students, courses, recommendations,
+│   │   │                     # interactions, enrollments, search, progress, chatbot
+│   │   ├── config.py         # settings loaded from backend/.env
 │   │   ├── crud.py
 │   │   ├── database.py
 │   │   ├── dependencies.py
-│   │   ├── main.py
+│   │   ├── main.py           # FastAPI app, startup and /health
 │   │   ├── models.py
+│   │   ├── rate_limit.py
 │   │   ├── schemas.py
 │   │   └── security.py
-│   ├── requirements.txt
+│   ├── scripts/
+│   │   └── seed_data.py      # loads courses into the database (destructive)
 │   ├── tests/
 │   │   └── test_smoke.py
+│   ├── .env.example
+│   ├── Dockerfile
+│   ├── requirements.txt
+│   ├── requirements-dev.txt
 │   └── ENVIRONMENT.md
 │
 ├── frontend/
 │   ├── src/
 │   │   ├── components/
+│   │   ├── contexts/
 │   │   ├── hooks/
-│   │   ├── lib/
-│   │   ├── pages/
-│   │   └── ...
+│   │   ├── lib/api.ts        # API base URL (VITE_API_URL)
+│   │   └── pages/
+│   ├── Dockerfile
+│   ├── nginx.conf
 │   ├── package.json
 │   └── package-lock.json
 │
 ├── model/
-│   ├── models/
+│   ├── data/                 # course datasets (not tracked in git)
+│   ├── models/               # trained artifacts (not tracked in git)
 │   ├── adapted_two_tower_model.py
 │   ├── recommender_interface_advanced_v6.py
-│   ├── hybrid_recommender_logic.py
 │   └── ...
 │
+├── docker-compose.yml
+├── .dockerignore
 └── README.md
 ```
 
@@ -149,23 +153,59 @@ nova-learn/
 
 ### Prerequisites
 
-Make sure you have the following installed:
+Install the following:
 
-- Node.js and npm
-- Python 3.10 or a compatible version for the project's dependencies
-- PostgreSQL
+- Python 3.10 or 3.11 — the recommender pins TensorFlow 2.15, which does not support 3.12+
+- PostgreSQL 14+
+- Node.js 18+ and npm
 - Git
 
-You will also need a Google Gemini API key to use the AI assistant.
+Optional, for the containerized setup:
 
-### 1. Clone the Repository
+- Docker Desktop (or Docker Engine) with Docker Compose v2
+
+You will also need a Google Gemini API key to use the AI assistant. It is optional: without a key the chatbot endpoints return `503` and the rest of the platform keeps working.
+
+### Option A — Docker (recommended quick start)
+
+The repository ships a Docker Compose setup with three services: PostgreSQL, the FastAPI backend, and the React frontend served by Nginx.
+
+```bash
+# 1) Build and start the whole stack
+docker compose up --build
+
+# 2) Load the course data (run once — DESTRUCTIVE: drops and recreates tables)
+docker compose exec backend python scripts/seed_data.py
+```
+
+Then open:
+
+| Service | URL |
+|---|---|
+| Frontend | http://localhost:8080 |
+| API documentation | http://localhost:8000/docs |
+| Health check | http://localhost:8000/health |
+
+Notes:
+
+- The first build downloads PyTorch (CPU), TensorFlow, the Sentence-BERT model and NLTK data. It needs several GB of free disk and a working internet connection.
+- The backend loads the recommendation model at startup (~50 seconds cold). The container healthcheck allows a 120-second start period.
+- Keep a single backend worker: every additional worker loads a full copy of the model into memory.
+- Values are configurable through a root `.env` file or environment variables: `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `SECRET_KEY`, `GEMINI_API_KEY`, `GEMINI_MODEL`, `ALLOWED_ORIGINS`, `VITE_API_URL`.
+- `docker compose down` stops the stack. Add `-v` to also delete the database volume.
+- Without the seed step the database is empty: course lists, search and recommendations return no results.
+- The values in `docker-compose.yml` are development defaults. Set a real `SECRET_KEY` and database password before exposing the stack to anyone else.
+
+### Option B — Manual setup
+
+#### 1. Clone the repository
 
 ```bash
 git clone https://github.com/mohamedmodar/nova-learn.git
 cd nova-learn
 ```
 
-### 2. Backend Setup
+#### 2. Backend setup
 
 Navigate to the backend directory:
 
@@ -197,11 +237,9 @@ Install the dependencies:
 pip install -r requirements.txt
 ```
 
-### 3. Environment Configuration
+#### 3. Environment configuration
 
-Create a `.env` file inside the `backend/` directory.
-
-Example:
+Create a `.env` file inside the `backend/` directory. A ready template is available in `backend/.env.example`.
 
 ```env
 DATABASE_URL=postgresql://username:password@localhost:5432/novalearn
@@ -210,16 +248,25 @@ SECRET_KEY=replace_with_a_strong_random_secret
 ALGORITHM=HS256
 ACCESS_TOKEN_EXPIRE_MINUTES=30
 
-GEMINI_API_KEY=your_gemini_api_key
+# Optional: leave empty to disable the AI assistant
+GEMINI_API_KEY=
+GEMINI_MODEL=gemini-2.0-flash
+
+# Browser origins allowed to call the API (comma separated, no wildcard)
+ALLOWED_ORIGINS=http://localhost:8080,http://127.0.0.1:8080,https://mohamedmodar.github.io
+
+# Brute-force protection for /auth/token and /auth/register
+AUTH_RATE_LIMIT_MAX_ATTEMPTS=10
+AUTH_RATE_LIMIT_WINDOW_SECONDS=300
 ```
 
-Replace the database credentials and API key with your own values.
+Replace the database credentials and API key with your own values, then create the PostgreSQL database before starting the backend.
 
-Create the PostgreSQL database before starting the backend.
+> The file is read relative to the `backend/` package, so the API can be started from any working directory.
 
-**Security:** Never commit your `.env` file or expose your API keys and secret values.
+**Security:** Never commit your `.env` file or expose your API keys and secret values. Rotate any key that was ever shared or committed.
 
-### 4. Recommendation Model Assets
+#### 4. Recommendation model assets
 
 The recommendation engine requires its trained model artifacts and course dataset.
 
@@ -230,12 +277,23 @@ The current implementation expects resources including:
 - `model/models/course_sbert_embeddings.pkl`
 - `model/models/two_tower_content_based.weights.h5`
 - `model/data/final(final).csv`
+- `model/data/final_combined_youtube_data.csv`
 
-Make sure these files are available in their expected locations before using the recommendation endpoints.
+Make sure these files are available in their expected locations before using the recommendation endpoints. They are intentionally not tracked in git because of their size.
 
 Large model artifacts and datasets should be distributed separately when necessary, with clear download and setup instructions.
 
-### 5. Run the Backend
+#### 5. Load the course data
+
+The database starts empty. From the `backend/` directory:
+
+```bash
+python scripts/seed_data.py
+```
+
+> This script **drops and recreates the tables** before inserting the courses and demo students. Never run it against a database whose data you want to keep.
+
+#### 6. Run the backend
 
 From the `backend/` directory:
 
@@ -255,7 +313,15 @@ Interactive API documentation:
 http://127.0.0.1:8000/docs
 ```
 
-### 6. Frontend Setup
+Health check:
+
+```text
+http://127.0.0.1:8000/health
+```
+
+The first start loads the recommendation model and can take tens of seconds. `/health` reports when the model is ready.
+
+#### 7. Frontend setup
 
 Open another terminal and navigate to the frontend directory:
 
@@ -275,9 +341,21 @@ Start the development server:
 npm run dev
 ```
 
-Vite will display the local development URL in the terminal.
+Vite serves the application on `http://localhost:8080`.
 
-Make sure the frontend API configuration points to the running backend.
+The API base URL defaults to `http://localhost:8000` and can be overridden at build time:
+
+```bash
+VITE_API_URL=https://api.example.com npm run build
+```
+
+For local development, create `frontend/.env.local` instead:
+
+```env
+VITE_API_URL=http://localhost:8000
+```
+
+If you change the frontend origin, add it to `ALLOWED_ORIGINS` on the backend, otherwise the browser blocks the requests.
 
 ## API Overview
 
@@ -294,6 +372,7 @@ The backend exposes RESTful endpoints organized into several routers:
 | `/progress` | Learning progress tracking |
 | `/search` | Course discovery and search |
 | `/chatbot` | AI-powered learning assistant |
+| `/health` | Operational probe (database and model readiness) |
 
 For detailed request and response schemas, run the backend and visit `/docs`.
 
@@ -321,16 +400,53 @@ $env:SMOKE_WITH_MODEL=1; python -m unittest discover -s tests -v
 
 The tests require the backend dependencies plus `requests`, and each run creates and deletes its own temporary SQLite database — no PostgreSQL server is needed.
 
+## Deployment (frontend only)
+
+The React frontend is published to GitHub Pages as a static site:
+
+**https://mohamedmodar.github.io/nova-learn/**
+
+The repository is named `nova-learn`, so Pages serves it as a project site under `/nova-learn/`. The API is **not** deployed: the published site expects the backend on the visitor's machine at `http://localhost:8000`.
+
+How it works:
+
+- `.github/workflows/deploy-pages.yml` builds `frontend/` and publishes the result on every push to `main` that touches `frontend/**`.
+- The Vite `base` path is derived from the repository name: `/` for a user site (`<owner>.github.io`) and `/<repo>/` for a project site. Renaming the repository later keeps the build correct.
+- `VITE_API_URL` is baked into the bundle at build time and defaults to `http://localhost:8000`. Override it with a repository variable of the same name (Settings → Secrets and variables → Actions → Variables).
+- `index.html` is copied to `404.html` so client-side routes such as `/courses` or `/profile` also work on a hard refresh.
+
+One-time setup on GitHub:
+
+1. Settings → Pages → Source: **GitHub Actions**.
+2. The repository must be public for free GitHub Pages.
+3. Push to `main` with a change under `frontend/**`, or run the workflow manually from the Actions tab.
+
+Visitors who want the full experience run the backend locally; the deployed page then calls their own `http://localhost:8000`. The origin `https://mohamedmodar.github.io` is already included in the backend's default `ALLOWED_ORIGINS` (CORS ignores the path, so it covers `/nova-learn/` too).
+
+> Browsers treat `http://localhost` as a secure origin, so the HTTPS page can call it in Chrome and Firefox. Safari may block this mixed content; point `VITE_API_URL` at an HTTPS API if that matters.
+
+## Troubleshooting
+
+| Symptom | Likely cause |
+|---|---|
+| `ValidationError` about `DATABASE_URL` or `SECRET_KEY` on startup | `backend/.env` is missing or incomplete |
+| Database connection errors | PostgreSQL is not running, or `DATABASE_URL` points to the wrong host |
+| Empty course lists or search results | The seed script has not been run |
+| `/recommendations` returns `503` | The model is still loading or the model artifacts are missing — check `/health` |
+| Chatbot returns `503` | `GEMINI_API_KEY` is empty or invalid |
+| Browser blocks requests (CORS) | The frontend origin is missing from `ALLOWED_ORIGINS` |
+| `429 Too Many Attempts` on login | More than 10 attempts (successful or not) in 5 minutes from the same IP |
+| Slow first request to `/recommendations` | Expected: the model loads at startup |
+
 ## Current Development Status
 
-NovaLearn is an ongoing project. The core application structure and major platform features have been implemented, while some engineering and deployment improvements remain part of the development roadmap.
+NovaLearn is an ongoing project. The core application structure, major platform features, automated smoke tests, and a Docker Compose setup have been implemented.
 
 Planned improvements include:
 
-- Expanding automated backend and frontend test coverage.
+- Automated frontend tests (the backend smoke suite already exists).
 - Database schema migrations and version management.
 - Improving API validation, security, and error handling.
-- Containerization with Docker and Docker Compose.
 - CI/CD automation and deployment.
 - Improving recommendation model integration and evaluation.
 
