@@ -1,4 +1,5 @@
 import React from 'react';
+import { useNavigate } from 'react-router-dom';
 import Layout from '../components/Layout';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -23,6 +24,7 @@ import {
 } from 'lucide-react';
 
 const AboutUs = () => {
+  const navigate = useNavigate();
   const features = [
     {
       icon: <Brain className="h-6 w-6" />,
@@ -340,7 +342,7 @@ const AboutUs = () => {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <Button size="lg" variant="secondary" onClick={() => window.location.href = '/register'}>
+            <Button size="lg" variant="secondary" onClick={() => navigate('/register')}>
               Start Learning with NovaLearn
               <Brain className="h-5 w-5 ml-2" />
             </Button>

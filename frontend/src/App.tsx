@@ -20,6 +20,11 @@ import PlaylistDetails from "./pages/PlaylistDetails";
 
 const queryClient = new QueryClient();
 
+// When the app is deployed under a sub-path (GitHub Pages serves a project
+// site at /<repo>/), React Router has to strip that prefix before matching
+// routes, otherwise every URL renders the NotFound page.
+const routerBase = import.meta.env.BASE_URL.replace(/\/$/, "") || "/";
+
 const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
   const { user, loading } = useAuth();
   
@@ -50,7 +55,7 @@ const PublicRoute = ({ children }: { children: React.ReactNode }) => {
 
 const AppRoutes = () => {
   return (
-    <BrowserRouter>
+    <BrowserRouter basename={routerBase}>
       <Routes>
         <Route path="/" element={<Navigate to="/home" replace />} />
         <Route path="/login" element={<PublicRoute><Login /></PublicRoute>} />
