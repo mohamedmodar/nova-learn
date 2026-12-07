@@ -4,6 +4,9 @@ NovaLearn is an AI-powered learning platform designed to help learners discover 
 
 The platform combines a full-stack web application with multiple recommendation approaches and an AI-powered learning assistant to provide a more personalized learning experience.
 
+
+**Live Demo:** [https://mohamedmodar.github.io/nova-learn/](https://mohamedmodar.github.io/nova-learn/) *(Frontend only — requires running the backend locally on `http://localhost:8000`; see Deployment below).*
+
 ## Overview
 
 Finding the right learning resources can be difficult when learners have different backgrounds, skill levels, and goals.
@@ -270,6 +273,7 @@ Replace the database credentials and API key with your own values, then create t
 
 The recommendation engine requires its trained model artifacts and course dataset.
 
+
 The current implementation expects resources including:
 
 - `model/models/tfidf_vectorizer.pkl`
@@ -280,8 +284,6 @@ The current implementation expects resources including:
 - `model/data/final_combined_youtube_data.csv`
 
 Make sure these files are available in their expected locations before using the recommendation endpoints. They are intentionally not tracked in git because of their size.
-
-Large model artifacts and datasets should be distributed separately when necessary, with clear download and setup instructions.
 
 #### 5. Load the course data
 
@@ -400,30 +402,18 @@ $env:SMOKE_WITH_MODEL=1; python -m unittest discover -s tests -v
 
 The tests require the backend dependencies plus `requests`, and each run creates and deletes its own temporary SQLite database — no PostgreSQL server is needed.
 
-## Deployment (frontend only)
+## Deployment
 
-The React frontend is published to GitHub Pages as a static site:
+The React frontend is deployed as a static site on GitHub Pages:
 
-**https://mohamedmodar.github.io/nova-learn/**
+**[https://mohamedmodar.github.io/nova-learn/](https://mohamedmodar.github.io/nova-learn/)**
 
-The repository is named `nova-learn`, so Pages serves it as a project site under `/nova-learn/`. The API is **not** deployed: the published site expects the backend on the visitor's machine at `http://localhost:8000`.
+The backend and recommendation models are not hosted publicly due to their size and resource requirements. To try the full app with the live frontend:
 
-How it works:
+1. Run the backend locally on `http://localhost:8000` using **Option A (Docker)** or **Option B (Manual setup)**.
+2. Open the GitHub Pages URL in Chrome or Firefox — it connects to your local backend automatically, and `https://mohamedmodar.github.io` is already included in the default `ALLOWED_ORIGINS`.
 
-- `.github/workflows/deploy-pages.yml` builds `frontend/` and publishes the result on every push to `main` that touches `frontend/**`.
-- The Vite `base` path is derived from the repository name: `/` for a user site (`<owner>.github.io`) and `/<repo>/` for a project site. Renaming the repository later keeps the build correct.
-- `VITE_API_URL` is baked into the bundle at build time and defaults to `http://localhost:8000`. Override it with a repository variable of the same name (Settings → Secrets and variables → Actions → Variables).
-- `index.html` is copied to `404.html` so client-side routes such as `/courses` or `/profile` also work on a hard refresh.
-
-One-time setup on GitHub:
-
-1. Settings → Pages → Source: **GitHub Actions**.
-2. The repository must be public for free GitHub Pages.
-3. Push to `main` with a change under `frontend/**`, or run the workflow manually from the Actions tab.
-
-Visitors who want the full experience run the backend locally; the deployed page then calls their own `http://localhost:8000`. The origin `https://mohamedmodar.github.io` is already included in the backend's default `ALLOWED_ORIGINS` (CORS ignores the path, so it covers `/nova-learn/` too).
-
-> Browsers treat `http://localhost` as a secure origin, so the HTTPS page can call it in Chrome and Firefox. Safari may block this mixed content; point `VITE_API_URL` at an HTTPS API if that matters.
+> Note: Some browsers (such as Safari) may block requests from an HTTPS page to `http://localhost`. If needed, run the frontend locally as well (`npm run dev` on `http://localhost:8080`).
 
 ## Troubleshooting
 
@@ -460,7 +450,7 @@ Planned improvements include:
 
 ## License
 
-This project currently includes a license file in the model directory. Repository-wide licensing and attribution should be clarified before distributing the complete platform.
+This project is licensed under the MIT License. 
 
 ---
 
