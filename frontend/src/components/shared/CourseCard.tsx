@@ -25,6 +25,8 @@ interface CourseCardProps {
   course: Course;
   onLike?: (courseId: string) => void;
   onDislike?: (courseId: string) => void;
+  /** Optional recommendation rank, shown as a numbered marker that matches the home map. */
+  rank?: number;
 }
 
 // Helper to safely get properties
@@ -55,7 +57,7 @@ const logInteraction = async (courseId: string, interactionType: string, value?:
   }
 };
 
-const CourseCard: React.FC<CourseCardProps> = ({ course, onLike, onDislike }) => {
+const CourseCard: React.FC<CourseCardProps> = ({ course, onLike, onDislike, rank }) => {
   const navigate = useNavigate();
   const hoverTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -184,22 +186,45 @@ const CourseCard: React.FC<CourseCardProps> = ({ course, onLike, onDislike }) =>
 
   const skillsToDisplay = skills.slice(0, 4);
 
+  const handleCardKeyDown = (e: React.KeyboardEvent) => {
+    if (e.target !== e.currentTarget) return;
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      handleCardClick();
+    }
+  };
+
   return (
-    <Card 
-      className="hover:shadow-lg transition-shadow cursor-pointer flex flex-col"
+    <Card
+      className="group relative flex w-full cursor-pointer flex-col rounded-2xl border-gray-200 shadow-none transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-[0_18px_40px_-24px_rgba(22,26,51,0.45)] focus-visible:border-blue-400"
       onClick={handleCardClick}
+      onKeyDown={handleCardKeyDown}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
+      tabIndex={0}
+      aria-label={`${title || course.playlist_title}${isExternal ? ' (opens in a new tab)' : ''}`}
     >
-      <CardHeader>
-        <div className="flex items-start justify-between">
-          <CardTitle className="text-lg flex-grow pr-2">{title || course.playlist_title}</CardTitle>
-          <div className="flex gap-1 flex-shrink-0">
+      <CardHeader className="space-y-2 pb-3">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex min-w-0 flex-grow items-start gap-3">
+            {rank !== undefined && (
+              <span
+                className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-nova font-display text-sm font-bold text-ink"
+                aria-label={`Rank ${rank}`}
+              >
+                {rank}
+              </span>
+            )}
+            <CardTitle className="font-display text-lg font-semibold leading-snug tracking-tight text-gray-900">
+              {title || course.playlist_title}
+            </CardTitle>
+          </div>
+          <div className="-mr-2 -mt-1 flex flex-shrink-0 gap-0.5">
             <Button
               variant="ghost"
               size="icon"
               onClick={handleLikeClick}
-              className="text-gray-400 hover:text-red-500"
+              className="h-9 w-9 rounded-full text-gray-400 hover:bg-red-50 hover:text-red-500"
               aria-label="Like course"
             >
               <Heart className="h-4 w-4" />
@@ -208,44 +233,47 @@ const CourseCard: React.FC<CourseCardProps> = ({ course, onLike, onDislike }) =>
               variant="ghost"
               size="icon"
               onClick={handleDislikeClick}
-              className="text-gray-400 hover:text-gray-600"
+              className="h-9 w-9 rounded-full text-gray-400 hover:bg-gray-100 hover:text-gray-700"
               aria-label="Dislike course"
             >
               <ThumbsDown className="h-4 w-4" />
             </Button>
           </div>
         </div>
-        <CardDescription className="line-clamp-2">{description}</CardDescription>
+        <CardDescription className="line-clamp-2 text-[0.94rem] leading-relaxed text-gray-600">{description}</CardDescription>
       </CardHeader>
-      <CardContent className="flex-grow flex flex-col justify-between">
+      <CardContent className="flex flex-grow flex-col justify-between">
         <div className="space-y-3">
-            <div className="flex items-center justify-between text-sm">
-                <Badge variant="secondary">{provider}</Badge>
-                <Badge variant="outline">{level || 'All Levels'}</Badge>
+            <div className="flex flex-wrap items-center gap-2 text-sm">
+                {provider && (
+                  <span className="font-semibold text-gray-800">{provider}</span>
+                )}
+                {provider && <span className="h-1 w-1 rounded-full bg-gray-300" aria-hidden="true" />}
+                <span className="text-gray-600">{level || 'All Levels'}</span>
             </div>
 
-            <div className="flex flex-wrap gap-1 min-h-[22px]">
+            <div className="flex min-h-[22px] flex-wrap gap-1.5">
                 {skillsToDisplay.map((skill: string, index: number) => (
-                <Badge key={`${skill}-${index}`} variant="outline" className="text-xs font-normal">
+                <Badge key={`${skill}-${index}`} variant="secondary" className="rounded-full bg-blue-50 text-xs font-medium text-blue-800 hover:bg-blue-100">
                     {skill}
                 </Badge>
                 ))}
             </div>
         </div>
 
-        <div className="flex items-center justify-between pt-4 mt-auto">
+        <div className="mt-5 flex items-center justify-between border-t border-gray-100 pt-4">
             <div className="flex items-center gap-4 text-sm text-gray-600">
                 <div className="flex items-center gap-1.5">
-                <Clock className="h-4 w-4" />
+                <Clock className="h-4 w-4" aria-hidden="true" />
                 <span>{duration ? `${duration} hrs` : 'N/A'}</span>
                 </div>
                 <div className="flex items-center gap-1.5">
-                <Star className="h-4 w-4 fill-yellow-400 text-yellow-400" />
+                <Star className="h-4 w-4 fill-nova text-nova" aria-hidden="true" />
                 <span>{rating ? rating.toFixed(1) : 'N/A'}</span>
                 </div>
             </div>
             {isExternal && (
-                <ExternalLink className="h-5 w-5 text-blue-500" />
+                <ExternalLink className="h-4 w-4 text-blue-500 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" aria-hidden="true" />
             )}
         </div>
       </CardContent>
@@ -253,4 +281,4 @@ const CourseCard: React.FC<CourseCardProps> = ({ course, onLike, onDislike }) =>
   );
 };
 
-export default CourseCard; 
+export default CourseCard;

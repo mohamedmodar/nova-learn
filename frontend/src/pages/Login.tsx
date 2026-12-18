@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
-import { GraduationCap } from 'lucide-react';
+import AuthShell from '@/components/shared/AuthShell';
 
 const Login = () => {
   const [email, setEmail] = useState('');
@@ -44,23 +44,9 @@ const Login = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100 px-4">
-      <div className="w-full max-w-md">
-        <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-16 h-16 bg-blue-600 rounded-full mb-4">
-            <GraduationCap className="h-8 w-8 text-white" />
-          </div>
-          <h1 className="text-3xl font-bold text-gray-900">NovaLearn</h1>
-          <p className="text-gray-600 mt-2">Your personalized learning journey</p>
-        </div>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Welcome back</CardTitle>
-            <CardDescription>Sign in to your account to continue learning</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={handleSubmit} className="space-y-4">
+    <AuthShell title="Welcome back" description="Sign in to pick up where you left off.">
+          <div>
+            <form onSubmit={handleSubmit} className="space-y-5">
               <div className="space-y-2">
                 <Label htmlFor="email">Email</Label>
                 <Input
@@ -83,7 +69,7 @@ const Login = () => {
                   required
                 />
               </div>
-              <Button type="submit" className="w-full bg-blue-600 hover:bg-blue-700" disabled={loading}>
+              <Button type="submit" size="lg" className="w-full rounded-full" disabled={loading}>
                 {loading ? 'Signing in...' : 'Sign in'}
               </Button>
             </form>
@@ -94,16 +80,14 @@ const Login = () => {
               </Button>
             </div>
 
-            <div className="mt-6 text-center text-sm text-gray-600">
+            <div className="mt-8 border-t border-gray-200 pt-6 text-center text-sm text-gray-600">
               Don't have an account?{' '}
-              <Link to="/register" className="text-blue-600 hover:text-blue-700 font-medium">
+              <Link to="/register" className="font-semibold text-blue-600 underline-offset-4 hover:text-blue-700 hover:underline">
                 Sign up
               </Link>
             </div>
-          </CardContent>
-        </Card>
-      </div>
-    </div>
+          </div>
+    </AuthShell>
   );
 };
 

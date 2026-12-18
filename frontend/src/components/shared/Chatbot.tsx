@@ -149,7 +149,7 @@ What would you like to explore today?`,
       <div className="fixed bottom-6 right-6 z-50">
         <Button 
           onClick={handleToggle} 
-          className="rounded-full w-16 h-16 shadow-lg bg-blue-600 hover:bg-blue-700 text-white flex items-center justify-center transition-all duration-200"
+          className="rounded-full w-14 h-14 sm:w-16 sm:h-16 shadow-[0_16px_40px_-12px_rgba(22,26,51,0.6)] bg-ink hover:bg-ink-soft text-nova ring-1 ring-ink-line flex items-center justify-center transition-all duration-200"
           aria-label={isOpen ? "Close chat" : "Open Nova AI Assistant"}
         >
           {isOpen ? <X size={30} /> : <MessageSquare size={30} />}
@@ -158,9 +158,9 @@ What would you like to explore today?`,
 
       {/* Enhanced Chat Window */}
       {isOpen && (
-        <Card className="fixed bottom-24 right-6 z-50 w-[420px] h-[70vh] max-h-[750px] flex flex-col shadow-2xl rounded-xl border-gray-200 overflow-hidden">
+        <Card className="fixed bottom-24 right-4 sm:right-6 z-50 w-[calc(100vw-2rem)] sm:w-[420px] h-[70vh] max-h-[750px] flex flex-col shadow-2xl rounded-xl border-gray-200 overflow-hidden">
           {/* Enhanced Header */}
-          <CardHeader className="flex flex-row items-center justify-between bg-gradient-to-r from-blue-600 to-indigo-600 text-white border-b shrink-0">
+          <CardHeader className="flex flex-row items-center justify-between bg-ink text-white border-b shrink-0">
             <div className="flex items-center gap-3">
               <Bot className="h-6 w-6"/> 
               <div>
@@ -172,7 +172,7 @@ What would you like to explore today?`,
               variant="ghost" 
               size="icon" 
               onClick={handleToggle} 
-              className="text-white hover:bg-blue-700 hover:text-white"
+              className="text-white hover:bg-white/10 hover:text-white"
               aria-label="Close chat"
             >
               <X className="h-5 w-5"/>

@@ -1,6 +1,7 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import Layout from '../components/Layout';
+import LearningMap from '../components/shared/LearningMap';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -14,10 +15,6 @@ import {
   Award,
   Globe,
   Lightbulb,
-  Heart,
-  Mail,
-  Github,
-  Linkedin,
   Code,
   Database,
   Cpu
@@ -83,16 +80,19 @@ const AboutUs = () => {
     <Layout>
       <div className="space-y-12">
         {/* Hero Section */}
-        <div className="bg-gradient-to-r from-blue-600 to-indigo-600 rounded-lg p-8 text-white">
-          <div className="max-w-4xl mx-auto text-center">
-            <div className="flex items-center justify-center space-x-3 mb-6">
-              <GraduationCap className="h-12 w-12" />
-              <h1 className="text-4xl font-bold">NovaLearn</h1>
+        <div className="bg-ink relative isolate overflow-hidden rounded-2xl md:rounded-[1.75rem] px-6 py-12 sm:px-10 md:py-16 lg:px-14 text-white">
+          <div className="absolute inset-0 -z-10 opacity-40 md:left-[40%] md:opacity-90">
+            <LearningMap still density={200} />
+          </div>
+          <div className="max-w-2xl">
+            <div className="flex items-center gap-3 mb-6">
+              <GraduationCap className="h-10 w-10 text-nova" aria-hidden="true" />
+              <h1 className="display-xl text-fog">NovaLearn</h1>
             </div>
-            <p className="text-xl text-blue-100 mb-6">
+            <p className="text-xl text-fog mb-5">
               An AI-Powered Learning Platform Recommender System
             </p>
-            <p className="text-lg text-blue-200 max-w-3xl mx-auto">
+            <p className="text-lg text-gray-300 measure">
               A comprehensive graduation project that combines machine learning, natural language processing, 
               and modern web technologies to create an intelligent learning platform that provides personalized 
               course recommendations tailored to individual learning goals and preferences.
@@ -236,48 +236,6 @@ const AboutUs = () => {
           </div>
         </div>
 
-        {/* Graduation Project Team */}
-        <div>
-          <div className="text-center mb-8">
-            <h2 className="text-3xl font-bold mb-4">Graduation Project Team</h2>
-          
-          </div>
-          
-          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-            {[
-              { name: "Anas Ahmed", id: "2018170104", role: "Team Leader"  },
-              { name: "Mostafa Maher", id: "2017170439" },
-              { name: "Ahmed Ali", id: "2015170027" },
-              { name: "Ahmed Ashraf", id: "2018170016" }
-            ].map((member, index) => (
-              <Card key={index} className="text-center p-6 hover:shadow-lg transition-shadow">
-                <div className="w-16 h-16 bg-gradient-to-r from-blue-500 to-indigo-500 rounded-full flex items-center justify-center mx-auto mb-4">
-                  <span className="text-white font-bold text-lg">
-                    {member.name.split(' ').map(n => n[0]).join('')}
-                  </span>
-                </div>
-                <CardTitle className="text-lg mb-1">{member.name}</CardTitle>
-                <CardDescription className="text-sm text-gray-500 mb-2">{member.id}</CardDescription>
-                <Badge variant="outline" className="text-xs">{member.role}</Badge>
-              </Card>
-            ))}
-          </div>
-
-          <div className="text-center bg-blue-50 rounded-lg p-6">
-            <h3 className="text-xl font-bold mb-4">Project Supervision</h3>
-            <div className="flex flex-col md:flex-row justify-center items-center gap-8">
-              <Card className="p-4">
-                <CardTitle className="text-lg">Dr. Ahmed Ezzat</CardTitle>
-                <CardDescription>Project Supervisor</CardDescription>
-              </Card>
-              <Card className="p-4">
-                <CardTitle className="text-lg">TA. Ahmed Tohamy</CardTitle>
-                <CardDescription>Teaching Assistant</CardDescription>
-              </Card>
-            </div>
-          </div>
-        </div>
-
         {/* Project Scope & Impact */}
         <div className="grid md:grid-cols-3 gap-6">
           <Card className="text-center p-6">
@@ -308,33 +266,8 @@ const AboutUs = () => {
           </Card>
         </div>
 
-        {/* Repository & Documentation */}
-        <div className="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg p-8">
-          <div className="text-center">
-            <h2 className="text-2xl font-bold mb-4">Project Resources</h2>
-            <p className="text-gray-600 mb-6">
-              Explore our codebase, documentation, and research findings for this graduation project.
-            </p>
-            
-            <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
-              <Button className="bg-blue-600 hover:bg-blue-700">
-                <Github className="h-4 w-4 mr-2" />
-                View Source Code
-              </Button>
-              <Button variant="outline">
-                <BookOpen className="h-4 w-4 mr-2" />
-                Project Documentation
-              </Button>
-              <Button variant="outline">
-                <Award className="h-4 w-4 mr-2" />
-                Research Paper
-              </Button>
-            </div>
-          </div>
-        </div>
-
         {/* Call to Action */}
-        <Card className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white text-center p-8">
+        <Card className="bg-ink text-white text-center p-8">
           <CardHeader>
             <CardTitle className="text-3xl font-bold">Experience AI-Powered Learning</CardTitle>
             <CardDescription className="text-blue-100 text-lg mt-2">

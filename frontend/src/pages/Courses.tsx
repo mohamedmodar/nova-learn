@@ -345,8 +345,8 @@ const Courses = () => {
 
   return (
     <Layout>
-      <div className="space-y-6 p-4 sm:p-6 lg:p-8">
-        <div className="bg-gradient-to-r from-blue-600 to-indigo-600 rounded-lg p-6 text-white">
+      <div className="space-y-6">
+        <div className="bg-ink rounded-2xl p-6 md:p-10 text-white">
           <div className="flex items-center space-x-3 mb-4">
             <BookOpen className="h-8 w-8" />
             <h1 className="text-3xl font-bold">Course Catalog</h1>

@@ -7,7 +7,7 @@ import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
-import { GraduationCap } from 'lucide-react';
+import AuthShell from '@/components/shared/AuthShell';
 
 const Register = () => {
   const [formData, setFormData] = useState({
@@ -69,23 +69,9 @@ const Register = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100 px-4">
-      <div className="w-full max-w-md">
-        <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-16 h-16 bg-blue-600 rounded-full mb-4">
-            <GraduationCap className="h-8 w-8 text-white" />
-          </div>
-          <h1 className="text-3xl font-bold text-gray-900">NovaLearn</h1>
-          <p className="text-gray-600 mt-2">Start your learning journey today</p>
-        </div>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Create your account</CardTitle>
-            <CardDescription>Join thousands of learners advancing their skills</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={handleSubmit} className="space-y-4">
+    <AuthShell title="Create your account" description="It takes a minute. Your first recommendations come right after.">
+          <div>
+            <form onSubmit={handleSubmit} className="space-y-5">
               <div className="space-y-2">
                 <Label htmlFor="name">Full Name</Label>
                 <Input
@@ -135,21 +121,19 @@ const Register = () => {
                 />
               </div>
 
-              <Button type="submit" className="w-full bg-green-600 hover:bg-green-700" disabled={loading}>
+              <Button type="submit" size="lg" className="w-full rounded-full" disabled={loading}>
                 {loading ? 'Creating account...' : 'Create account'}
               </Button>
             </form>
 
-            <div className="mt-6 text-center text-sm text-gray-600">
+            <div className="mt-8 border-t border-gray-200 pt-6 text-center text-sm text-gray-600">
               Already have an account?{' '}
-              <Link to="/login" className="text-blue-600 hover:text-blue-700 font-medium">
+              <Link to="/login" className="font-semibold text-blue-600 underline-offset-4 hover:text-blue-700 hover:underline">
                 Sign in
               </Link>
             </div>
-          </CardContent>
-        </Card>
-      </div>
-    </div>
+          </div>
+    </AuthShell>
   );
 };
 
